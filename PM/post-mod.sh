@@ -19,7 +19,9 @@ echo ""
 
 # ---------------------------------------------------------------------------
 echo "=== Step 1: Remount filesystem read-write ==="
-jibo-mount --rw
+# Same as the OOBE PM; some robots have no jibo-mount helper.
+mount -o remount,rw /
+mount -o remount,rw /usr/local
 echo "Done."
 echo ""
 

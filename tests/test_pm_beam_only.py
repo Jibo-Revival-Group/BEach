@@ -24,6 +24,8 @@ def test_pm_downloads_only_beam_and_never_runs_an_update():
     for update_tool in ('jibo-apply-update', 'jibo-get-update', 'jibo-download-update'):
         assert update_tool not in source
     assert 'jibo-setmode normal' not in source
+    assert 'jibo-mount --rw' not in source
+    assert source.index('mount -o remount,rw /\n') < source.index('mount -o remount,rw /usr/local\n') < source.index("python <<'PM_INSTALL'")
     assert source.index("python <<'PM_INSTALL'") < source.index('jibo-setmode oobe') < source.rindex('reboot')
 
 
