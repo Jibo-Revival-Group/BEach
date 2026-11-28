@@ -860,8 +860,10 @@ echo ""
 echo ""
 
 # ---------------------------------------------------------------------------
-echo "=== Step 8: Set mode to normal ==="
-jibo-setmode normal
+echo "=== Step 8: Set mode to oobe (Jibo's setup screens) ==="
+# BEam's setup skill picks Wi-Fi on Jibo's screen, installs the remaining updates from BEaker,
+# switches to normal mode and hands over to first-contact.
+jibo-setmode oobe
 echo "Done."
 echo ""
 
@@ -874,5 +876,6 @@ echo "Mode change requires a reboot. Rebooting now..."
 echo ""
 echo ""
 echo ""
-echo "Wait like 2 minutes while the robot reboots... I'm done here."
+echo "Jibo restarts into his setup screens: choose your Wi-Fi network on his screen. He then"
+echo "downloads the rest of 5x1 and restarts a few times by himself. I'm done here."
 reboot
