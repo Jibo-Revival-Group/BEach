@@ -13,7 +13,7 @@ CA_URL="https://letsencrypt.org/certs/isrgrootx1.pem"
 CA="/opt/jibo/openjibo-ca.crt"
 
 echo "=========================================="
-echo "  BEam + BEnch post-mod bring-up"
+echo "  BEam post-mod bring-up"
 echo "=========================================="
 echo ""
 
@@ -24,7 +24,7 @@ echo "Done."
 echo ""
 
 # ---------------------------------------------------------------------------
-echo "=== Step 2: Stage and install BEam and BEnch ==="
+echo "=== Step 2: Stage and install BEam ==="
 # Keep downloads outside the Skills tree and preserve all legacy user data.
 # Be (uid 2000) needs /opt/tmp; a root shell's own "mkdir -p /opt/tmp" makes it root-only (700).
 mkdir -p /opt/tmp
@@ -32,11 +32,8 @@ chmod 777 /opt/tmp
 PM_STAGE=$(mktemp -d /opt/tmp/pm-install-XXXXXX)
 export PM_STAGE
 trap 'rm -rf "$PM_STAGE"' EXIT
-# About 900 MB in total: show progress so a slow download does not look frozen.
 echo "Downloading BEam (about 530 MB)..."
 wget https://github.com/Jibo-Revival-Group/BEam/archive/refs/heads/master.zip -O "$PM_STAGE/beam.zip"
-echo "Downloading BEnch (about 360 MB)..."
-wget https://github.com/Jibo-Revival-Group/BEnch/archive/refs/heads/master.zip -O "$PM_STAGE/bench.zip"
 python <<'PM_INSTALL'
 """Portable Python 2.7/3 PM installer; embedded verbatim in all four scripts."""
 from __future__ import print_function
@@ -136,13 +133,6 @@ if zipfile.zlib is None:
 
 BEAM_ROOT = '/opt/jibo/Jibo/Skills'
 BENCH_ROOT = '/usr/local'
-BOOT_HOOK = b'''#!/bin/sh
-# Local filesystems are mounted before rcS; run after S03fs-resize.
-set -e
-case "${1:-start}" in
-    start|restart) /usr/local/bin/jibo-runtime-bootstrap --knowledge ;;
-esac
-'''
 EXCLUDED = set(('.git', '.github', '__pycache__', 'tests', 'test'))
 
 
@@ -520,13 +510,11 @@ def migrate_user_data(root):
         merge_missing(source, target)
 
 
-def install(beam_archive, bench_archive, stage, root='', stopper=stop_services,
-            available=free_space, bootstrap=None, unmount=None):
+def install(beam_archive, stage, root='', stopper=stop_services, available=free_space, unmount=None):
+    """BEam only: BEnch (os and services) comes later from the update in BEam's setup screens."""
     root = os.path.abspath(root) if root else ''
-    packages = [(beam_archive, archive_entries(beam_archive, 'BEam')),
-                (bench_archive, archive_entries(bench_archive, 'BEnch'))]
+    packages = [(beam_archive, archive_entries(beam_archive, 'BEam'))]
     entries = [entry for filename, items in packages for entry in items]
-    entries.append({'destination': '/etc/init.d/S04jibo-bootstrap', 'size': len(BOOT_HOOK), 'mode': 0o755})
     # Validate everything and reserve space before replacing or stopping anything.
     evidence = factory_evidence(root)
     overlays = mounted_overlays(root, set(e['destination'] for e in entries))
@@ -557,11 +545,6 @@ def install(beam_archive, bench_archive, stage, root='', stopper=stop_services,
                         if '/bin/' in entry['destination'] and (magic == b'\x7fELF' or magic.startswith(b'#!')):
                             mode |= 0o111
                         os.chmod(target, mode)
-        hook = payload + '/etc/init.d/S04jibo-bootstrap'
-        mkdir(os.path.dirname(hook))
-        with open(hook, 'wb') as handle:
-            handle.write(BOOT_HOOK)
-        os.chmod(hook, 0o755)
         mkdir(backup)
         atomic_json(backup + '/manifest.json', manifest)
         print('Stopping Jibo services and installing (journaled; do not interrupt)...')
@@ -584,18 +567,11 @@ def install(beam_archive, bench_archive, stage, root='', stopper=stop_services,
             if existed:
                 transfer(target, backup + entry['destination'])
             transfer(payload + entry['destination'], target)
-        if bootstrap is None:
-            if root:
-                raise RuntimeError('Fixture installation requires a mock bootstrap')
-            print('Preparing runtime storage and the Knowledge Base...')
-            subprocess.check_call(['/usr/local/bin/jibo-runtime-bootstrap', '--knowledge'])
-        else:
-            bootstrap(root)
         if evidence != factory_evidence(root):
             raise RuntimeError('Factory data changed during installation')
         manifest['status'] = 'installed'
         atomic_json(backup + '/manifest.json', manifest)
-        print('BEam and BEnch installed; recovery backup: ' + backup)
+        print('BEam installed; recovery backup: ' + backup)
         return backup
     except BaseException:
         try:
@@ -625,7 +601,7 @@ if __name__ == '__main__':
             recover(sys.argv[2])
         else:
             stage = os.environ['PM_STAGE']
-            install(stage + '/beam.zip', stage + '/bench.zip', stage)
+            install(stage + '/beam.zip', stage)
     except Exception as error:
         sys.stderr.write('PM installation failed: ' + str(error) + '\n')
         sys.exit(1)
@@ -635,7 +611,7 @@ trap - EXIT
 
 echo "=== Step 3: Remove firewall init script ==="
 rm -f /etc/init.d/S21firewall
-echo "BEam and BEnch install complete."
+echo "BEam install complete."
 echo ""
 
 # ---------------------------------------------------------------------------
