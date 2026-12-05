@@ -136,6 +136,10 @@ if __name__ == "__main__":
 PY
 
 # ---------------------------------------------------------------------------
+# Normal mode turns on the stock firewall (S21firewall) at the next boot, which blocks SSH, so a
+# failed update below could never be retried. 5x1's os has no firewall; remove it now like post-mod.sh.
+rm -f /etc/init.d/S21firewall
+
 echo "=== Step 2: Finish OOBE in normal mode ==="
 jibo-setmode normal
 echo "Done."

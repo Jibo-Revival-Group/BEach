@@ -173,7 +173,9 @@ def test_every_pm_script_ends_by_queueing_the_same_ota(variant):
     assert ota_block(source) == ota_block((PM / 'post-mod.sh').read_text())
     assert source.rstrip().endswith('# <<< 5x1 OTA install')
     assert 'BEnch/archive' not in source and 'BEam/archive' not in source, 'PM no longer installs from GitHub archives'
-    assert 'S21firewall' not in source and 'isrgrootx1' not in source, 'the os package has these now'
+    assert 'isrgrootx1' not in source, 'the os package has this now'
+    # Normal mode must never boot with the stock firewall: it blocks SSH, so a failed update couldn't be retried.
+    assert source.index('rm -f /etc/init.d/S21firewall') < source.index('jibo-setmode normal')
     start = source.index('# >>> 5x1 OTA install')
     assert source.index('jibo-setmode normal') < start
     if 'oobe' in variant:

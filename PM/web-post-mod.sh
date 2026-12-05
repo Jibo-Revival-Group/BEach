@@ -77,6 +77,9 @@ echo ""
 
 # ---------------------------------------------------------------------------
 echo "=== Step 3: Set mode to normal ==="
+# Normal mode turns on the stock firewall (S21firewall) at the next boot, which blocks SSH, so a failed
+# update below could never be retried. 5x1's os has no firewall.
+rm -f /etc/init.d/S21firewall
 jibo-setmode normal
 echo "Done."
 echo ""
