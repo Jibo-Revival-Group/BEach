@@ -716,10 +716,12 @@ echo ""
 
 # ---------------------------------------------------------------------------
 echo "=== Step 6: Point OTA credentials at $OTA_ENDPOINT ==="
-if [ ! -f "$CREDS_FILE" ]; then
-    echo "ERROR: $CREDS_FILE missing after runtime preparation." >&2
-    exit 1
-else
+# Some robots have no (or empty) credentials; give them local keys like the OOBE PM does.
+if [ ! -s "$CREDS_FILE" ]; then
+    echo "No credentials on this robot; creating local ones."
+    echo '{}' > "$CREDS_FILE"
+    chmod 600 "$CREDS_FILE"
+fi
     echo "Updating endpoint in $CREDS_FILE (keys preserved)..."
     python -c "
 import contextlib, os, tempfile
@@ -739,7 +741,7 @@ def atomic(path):
     except BaseException:
         os.unlink(tmp)
         raise
-import json, sys
+import json, uuid
 
 path = '$CREDS_FILE'
 endpoint = '$OTA_ENDPOINT'
@@ -748,8 +750,9 @@ with open(path, 'r') as f:
     data = json.load(f)
 
 if not data.get('accessKeyId') or not data.get('secretAccessKey'):
-    sys.stderr.write('ERROR: credentials missing keys; refusing to rewrite\n')
-    sys.exit(1)
+    # Same local keys the OOBE PM and the runtime bootstrap make; robot-side clients only need them set.
+    print('No credential keys; using local ones.')
+    data.update(accessKeyId='local-' + uuid.uuid4().hex, secretAccessKey=uuid.uuid4().hex + uuid.uuid4().hex)
 
 next = dict(data)
 next.update(region='api', endpoint=endpoint)
@@ -759,7 +762,6 @@ with atomic(path) as f:
     f.write('\n')
 print('endpoint -> ' + endpoint)
 "
-fi
 echo ""
 
 # ---------------------------------------------------------------------------
