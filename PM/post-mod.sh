@@ -666,6 +666,10 @@ echo ""
 
 # ---------------------------------------------------------------------------
 echo "=== Step 5: Point jetstream at $HUB_HOST:$HUB_PORT ==="
+# Some robots have no jetstream service; that's normal, so carry on without it.
+if [ ! -f "$CONFIG_FILE" ]; then
+    echo "No $CONFIG_FILE on this robot; skipping."
+else
 echo "Updating $CONFIG_FILE..."
 
 python -c "
@@ -707,6 +711,7 @@ with atomic('$CONFIG_FILE') as f:
 echo "Jetstream will use the updated configuration after reboot."
 
 echo "Jetstream now pointing to $HUB_HOST:$HUB_PORT"
+fi
 echo ""
 
 # ---------------------------------------------------------------------------
